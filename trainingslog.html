@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Trainingslog</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#171f33;--panel2:#202b43;--text:#f4f6fb;--muted:#aab5ca;--accent:#78a9ff;--line:#34415d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}.top{padding:20px 2px 14px}h1{font-size:27px;margin:0 0 5px}.sub{color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:8px;margin:12px 0 16px}.tabs button{flex:1;padding:12px 5px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-weight:650}.tabs button.active{background:var(--accent);color:#071326;border-color:var(--accent)}
+.daytitle{font-size:19px;margin:0 0 4px}.hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+.exercise{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin:10px 0}.exhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.exname{font-weight:700;font-size:16px}.prescription{color:var(--muted);font-size:13px;margin-top:4px}.sets{margin-top:12px;display:grid;gap:8px}.setrow{display:grid;grid-template-columns:42px 1fr 1fr 32px;gap:7px;align-items:center}.setlabel{font-size:13px;color:var(--muted)}input{width:100%;min-width:0;background:#0d1528;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 7px;font:inherit;font-size:15px}input::placeholder{color:#77839a}.done{width:30px;height:30px;accent-color:var(--accent)}
+.actions{display:flex;gap:8px;margin:18px 0 8px}.action{flex:1;padding:12px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-weight:650}.action.primary{background:var(--accent);color:#071326;border-color:var(--accent)}.foot{color:var(--muted);font-size:12px;line-height:1.45;margin:14px 2px}
+</style>
+</head>
+<body><main>
+<header class="top"><h1>Trainingslog</h1><div class="sub">Gewichte und Wiederholungen festhalten</div></header>
+<nav class="tabs" aria-label="Trainingstage">
+<button class="active" data-day="1">Tag 1</button><button data-day="2">Tag 2</button><button data-day="3">Tag 3</button>
+</nav>
+<section id="content"></section>
+<div class="actions"><button class="action" id="reset">Tag zurücksetzen</button><button class="action primary" id="export">Daten exportieren</button></div>
+<p class="foot">Deine Einträge werden automatisch auf diesem Gerät im Browser gespeichert. Beim Export kannst du eine Sicherung deiner Trainingsdaten speichern.</p>
+</main>
+<script>
+const plan={
+1:{title:"Tag 1",hint:"Schwerer Ganzkörper · Bankdrücken zuerst",ex:[
+["Bankdrücken","3 Sätze · 5–7 Wdh.","82,5 kg",3],["Beinpresse","3 Sätze · 8–10 Wdh.","",3],["Enger Latzug","3 Sätze · 8–12 Wdh.","",3],["Schulterdrücken Maschine","3 Sätze · 8–10 Wdh.","",3],["Beinbeuger","2 Sätze · 10–12 Wdh.","",2],["Hammercurls Kabel","2 Sätze · 10–12 Wdh.","",2]]},
+2:{title:"Tag 2",hint:"Schwerer Ganzkörper · Bankdrücken mit etwas weniger Gewicht",ex:[
+["Kniebeugen / Hackenschmidt","3 Sätze · 6–10 Wdh.","",3],["Bankdrücken","3 Sätze · 6–8 Wdh.","75 kg",3],["Rudern brustgestützt","3 Sätze · 8–12 Wdh.","",3],["Seitheben","3 Sätze · 12–15 Wdh.","",3],["Beinstrecker","2 Sätze · 10–12 Wdh.","",2],["Trizepsdrücken","2 Sätze · 10–12 Wdh.","",2]]},
+3:{title:"Tag 3",hint:"Schwerer Ganzkörper · Bankdrücken",ex:[
+["Bankdrücken","3 Sätze · 5–7 Wdh.","80 kg",3],["Beinpresse","3 Sätze · 8–12 Wdh.","",3],["Enger Latzug oder Rudern","3 Sätze · 8–12 Wdh.","",3],["Beinbeuger","3 Sätze · 10–12 Wdh.","",3],["Schulterdrücken Maschine","2 Sätze · 8–12 Wdh.","",2],["Hammercurls Kabel","2 Sätze · 10–12 Wdh.","",2],["Bauchmaschine","2 Sätze · 12–15 Wdh.","",2]]}
+};
+const KEY="trainingslog-v1";let day=1;let data={};try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
+const content=document.getElementById("content");
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function render(){
+ document.querySelectorAll("[data-day]").forEach(b=>b.classList.toggle("active",Number(b.dataset.day)===day));
+ const d=plan[day];let out=`<h2 class="daytitle">${d.title}</h2><p class="hint">${d.hint}</p>`;
+ d.ex.forEach((ex,i)=>{const [name,pres,initial,count]=ex;out+=`<article class="exercise"><div class="exhead"><div><div class="exname">${name}</div><div class="prescription">${pres}</div></div></div><div class="sets">`;
+ for(let s=0;s<count;s++){const k=`${day}-${i}-${s}`,v=data[k]||{};out+=`<div class="setrow"><span class="setlabel">Satz ${s+1}</span><input inputmode="decimal" aria-label="${name}, Satz ${s+1}, Gewicht" placeholder="kg" value="${v.weight??(initial&&s===0?initial:"")}" data-key="${k}" data-field="weight"><input inputmode="numeric" aria-label="${name}, Satz ${s+1}, Wiederholungen" placeholder="Wdh." value="${v.reps??""}" data-key="${k}" data-field="reps"><input class="done" type="checkbox" aria-label="Satz erledigt" ${v.done?"checked":""} data-key="${k}" data-field="done"></div>`}
+ out+="</div></article>"});
+ content.innerHTML=out;
+ content.querySelectorAll("input").forEach(el=>el.addEventListener("input",update));
+ content.querySelectorAll('input[type="checkbox"]').forEach(el=>el.addEventListener("change",update));
+}
+function update(e){const el=e.target,k=el.dataset.key,f=el.dataset.field;data[k]=data[k]||{};data[k][f]=f==="done"?el.checked:el.value;save()}
+document.querySelectorAll("[data-day]").forEach(b=>b.addEventListener("click",()=>{day=Number(b.dataset.day);render()}));
+document.getElementById("reset").addEventListener("click",()=>{if(!confirm("Alle Einträge dieses Trainingstags löschen?"))return;Object.keys(data).forEach(k=>{if(k.startsWith(day+"-"))delete data[k]});save();render()});
+document.getElementById("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({exportiert:new Date().toISOString(),training:data},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="trainingslog-sicherung.json";a.click();URL.revokeObjectURL(url)});
+render();
+</script></body></html>
